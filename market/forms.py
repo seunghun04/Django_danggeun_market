@@ -247,3 +247,92 @@ class FortuneForm(forms.Form):
             raise forms.ValidationError("1920년 이후, 오늘 이전 날짜를 입력해 주세요.")
 
         return value
+
+
+# =========================================
+# 커뮤니티 (동네생활) 글 / 댓글
+# =========================================
+
+from .models import CommunityPost, CommunityComment
+
+
+class CommunityPostForm(forms.ModelForm):
+
+    image = forms.ImageField(
+        required=False,
+        label="사진 (선택)"
+    )
+
+    class Meta:
+        model = CommunityPost
+        fields = [
+            "category",
+            "title",
+            "content",
+            "region",
+            "image",
+        ]
+        labels = {
+            "category": "주제",
+            "title": "제목",
+            "content": "내용",
+            "region": "동네 (선택)",
+        }
+        widgets = {
+            "category": forms.RadioSelect,
+            "title": forms.TextInput(attrs={
+                "placeholder": "제목을 입력해 주세요",
+                "maxlength": 100,
+            }),
+            "content": forms.Textarea(attrs={
+                "rows": 9,
+                "placeholder": "우리 동네 이웃과 나누고 싶은 이야기를 적어 주세요.",
+            }),
+            "region": forms.TextInput(attrs={
+                "placeholder": "예: 구로구 고척동",
+            }),
+        }
+
+    def clean_image(self):
+
+        image = self.cleaned_data.get("image")
+
+        max_size = getattr(
+            settings,
+            "MAX_PRODUCT_IMAGE_SIZE",
+            10 * 1024 * 1024
+        )
+
+        if image and image.size > max_size:
+            raise forms.ValidationError(
+                f"사진은 {max_size // (1024 * 1024)}MB 이하만 올릴 수 있습니다."
+            )
+
+        return image
+
+
+class CommunityCommentForm(forms.ModelForm):
+
+    class Meta:
+        model = CommunityComment
+        fields = ["content"]
+        labels = {"content": ""}
+        widgets = {
+            "content": forms.Textarea(attrs={
+                "rows": 2,
+                "maxlength": 500,
+                "placeholder": "따뜻한 댓글을 남겨 주세요 (최대 500자)",
+            }),
+        }
+
+    def clean_content(self):
+
+        content = self.cleaned_data["content"].strip()
+
+        if not content:
+            raise forms.ValidationError("댓글 내용을 입력해 주세요.")
+
+        if len(content) > 500:
+            raise forms.ValidationError("댓글은 500자까지 쓸 수 있습니다.")
+
+        return content

@@ -33,6 +33,7 @@
                 <a href="{% url 'main' %}">홈</a>
                 <a href="{% url 'product_list' %}">중고거래</a>
                 <a href="{% url 'product_create' %}">판매하기</a>
+                <a href="{% url 'community_list' %}">동네생활</a>
                 <a href="{% url 'chat_list' %}">내 채팅</a>
                 {% if user.is_authenticated %}
                     <a href="{% url 'mypage' %}">마이페이지</a>

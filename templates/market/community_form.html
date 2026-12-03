@@ -1,0 +1,89 @@
+{% extends "market/base.html" %}
+
+{% block title %}{% if is_update %}글 수정{% else %}글쓰기{% endif %} | 동네생활 | Poly Market{% endblock %}
+
+{% block content %}
+
+<div class="pm-page pm-cm-page">
+
+    <div class="container pm-cm-detail-wrap">
+
+        <div class="pm-page-heading">
+            <div>
+                <span class="pm-page-label">COMMUNITY</span>
+                <h1>{% if is_update %}✏️ 글 수정하기{% else %}✏️ 동네생활 글쓰기{% endif %}</h1>
+                <p>이웃에게 도움이 되는 이야기를 나눠 주세요.</p>
+            </div>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="pm-cm-form">
+
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="pm-fortune-error">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <!-- 주제 -->
+            <div class="pm-cm-field">
+                <span class="pm-cm-label">{{ form.category.label }}</span>
+                <div class="pm-cm-cat-chips">
+                    {% for radio in form.category %}
+                        <label class="pm-cm-cat-chip">
+                            {{ radio.tag }}
+                            <span>{{ radio.choice_label }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+                {% for error in form.category.errors %}<span class="pm-fortune-error">{{ error }}</span>{% endfor %}
+            </div>
+
+            <div class="pm-cm-field">
+                <label for="{{ form.title.id_for_label }}" class="pm-cm-label">{{ form.title.label }}</label>
+                {{ form.title }}
+                {% for error in form.title.errors %}<span class="pm-fortune-error">{{ error }}</span>{% endfor %}
+            </div>
+
+            <div class="pm-cm-field">
+                <label for="{{ form.content.id_for_label }}" class="pm-cm-label">{{ form.content.label }}</label>
+                {{ form.content }}
+                {% for error in form.content.errors %}<span class="pm-fortune-error">{{ error }}</span>{% endfor %}
+            </div>
+
+            <div class="pm-cm-field-row">
+
+                <div class="pm-cm-field">
+                    <label for="{{ form.region.id_for_label }}" class="pm-cm-label">{{ form.region.label }}</label>
+                    {{ form.region }}
+                </div>
+
+                <div class="pm-cm-field">
+                    <label for="{{ form.image.id_for_label }}" class="pm-cm-label">{{ form.image.label }}</label>
+                    {{ form.image }}
+                    {% if is_update and post.image_url %}
+                        <small class="pm-cm-help">새 사진을 고르면 기존 사진이 바뀝니다.</small>
+                    {% endif %}
+                    {% for error in form.image.errors %}<span class="pm-fortune-error">{{ error }}</span>{% endfor %}
+                </div>
+
+            </div>
+
+            {% if is_update and post.image_url %}
+                <img src="{{ post.image_url }}" alt="현재 사진" class="pm-cm-current-image">
+            {% endif %}
+
+            <div class="pm-cm-form-actions">
+                <a href="{% if is_update %}{% url 'community_detail' post.id %}{% else %}{% url 'community_list' %}{% endif %}"
+                   class="btn btn-outline">취소</a>
+                <button type="submit" class="btn btn-primary">
+                    {% if is_update %}수정 완료{% else %}등록하기{% endif %}
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

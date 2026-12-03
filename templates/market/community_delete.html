@@ -1,0 +1,52 @@
+{% extends "market/base.html" %}
+
+{% block title %}글 삭제 | Poly Market{% endblock %}
+
+{% block content %}
+
+<div class="pm-page">
+
+    <div class="container">
+
+        <div class="pm-delete-card">
+
+            <div class="pm-delete-icon">🗑️</div>
+
+            <h1>글을 삭제하시겠어요?</h1>
+
+            <p>
+                <strong>"{{ post.title }}"</strong>
+                글을 정말 삭제하시겠습니까?
+            </p>
+
+            <p class="pm-delete-warning">
+                삭제하면 댓글과 공감도 함께 지워지며 복구할 수 없습니다.
+            </p>
+
+            <form method="post">
+
+                {% csrf_token %}
+
+                <div class="pm-delete-actions">
+
+                    <a href="{% url 'community_detail' post.id %}"
+                       class="btn btn-outline">
+                        취소
+                    </a>
+
+                    <button type="submit"
+                            class="btn pm-danger-button">
+                        삭제하기
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

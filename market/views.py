@@ -10,7 +10,11 @@ from .models import Product, Wishlist, ChatRoom, Profile
 from .forms import SignUpForm, ProductForm
 from .storage import upload_product_image
 from .categories import get_subcategories
-from .forms import FortuneForm
+from .forms import FortuneForm, CommunityPostForm, CommunityCommentForm
+from .models import CommunityPost, CommunityComment, CommunityLike
+from django.core.paginator import Paginator
+from django.urls import reverse
+from datetime import timedelta
 from . import saju as saju_lib
 from .weather import DEFAULT_LOCATION, WeatherError, get_current_weather
 from django.http import JsonResponse
@@ -37,14 +41,14 @@ def get_safe_next_url(request):
     return ""
 
 
-def save_product_image(form, product, image, user_id):
+def save_product_image(form, product, image, user_id, folder="products"):
     """
     Supabase에 사진을 올리고 URL을 저장합니다.
     실패하면 500 오류 대신 폼에 오류 메시지를 표시하도록 False를 돌려줍니다.
     """
 
     try:
-        product.image_url = upload_product_image(image, user_id)
+        product.image_url = upload_product_image(image, user_id, folder)
     except Exception:
         form.add_error(
             "image",
@@ -540,9 +544,9 @@ def mypage(request):
 
     user = request.user
 
-    # 탭: selling(판매상품) / wishlist(찜한 상품)
+    # 탭: selling(판매상품) / wishlist(찜한 상품) / posts(커뮤니티 내 글)
     tab = request.GET.get("tab", "selling")
-    if tab not in ("selling", "wishlist"):
+    if tab not in ("selling", "wishlist", "posts"):
         tab = "selling"
 
     # 정렬: 잘못된 값이 들어오면 최신순
@@ -598,7 +602,21 @@ def mypage(request):
             Q(seller=user) | Q(buyer=user)
         ).count(),
         "total_views": my_stats["total_views"] or 0,
+        "post_count": CommunityPost.objects.filter(author=user).count(),
     }
+
+    # 커뮤니티 '내 글' 탭
+    my_posts = []
+    if tab == "posts":
+        my_posts = (
+            CommunityPost.objects
+            .filter(author=user)
+            .annotate(
+                like_total=Count("likes", distinct=True),
+                comment_total=Count("comments", distinct=True),
+            )
+            .order_by("-created_at")
+        )
 
     days_since_join = (timezone.now() - user.date_joined).days + 1
 
@@ -617,6 +635,7 @@ def mypage(request):
             ],
             "stats": stats,
             "days_since_join": days_since_join,
+            "my_posts": my_posts,
         }
     )
 
@@ -704,4 +723,336 @@ def fortune(request):
             "name": form.cleaned_data.get("name") if result else "",
             "today_date": timezone.localdate(),
         }
+    )
+
+
+
+# =========================================
+# 커뮤니티 (동네생활 게시판)
+# =========================================
+
+COMMUNITY_SORT_OPTIONS = {
+    "latest": ("최신순", ["-created_at"]),
+    "popular": ("공감순", ["-like_total", "-created_at"]),
+    "comments": ("댓글순", ["-comment_total", "-created_at"]),
+    "views": ("조회순", ["-view_count", "-created_at"]),
+}
+
+
+def community_list(request):
+
+    category = request.GET.get("category", "")
+    q = request.GET.get("q", "").strip()
+    sort = request.GET.get("sort", "latest")
+
+    valid_categories = dict(CommunityPost.CATEGORY_CHOICES)
+
+    if category not in valid_categories:
+        category = ""
+
+    if sort not in COMMUNITY_SORT_OPTIONS:
+        sort = "latest"
+
+    posts = (
+        CommunityPost.objects
+        .select_related("author")
+        .annotate(
+            like_total=Count("likes", distinct=True),
+            comment_total=Count("comments", distinct=True),
+        )
+    )
+
+    if category:
+        posts = posts.filter(category=category)
+
+    if q:
+        posts = posts.filter(
+            Q(title__icontains=q)
+            | Q(content__icontains=q)
+            | Q(region__icontains=q)
+        )
+
+    posts = posts.order_by(*COMMUNITY_SORT_OPTIONS[sort][1])
+
+    # 한 페이지에 10개씩
+    page_obj = Paginator(posts, 10).get_page(request.GET.get("page"))
+
+    # 오른쪽 '인기글' (최근 30일 공감 많은 순 5개)
+    hot_posts = (
+        CommunityPost.objects
+        .filter(created_at__gte=timezone.now() - timedelta(days=30))
+        .annotate(like_total=Count("likes", distinct=True))
+        .order_by("-like_total", "-view_count", "-created_at")[:5]
+    )
+
+    return render(
+        request,
+        "market/community_list.html",
+        {
+            "page_obj": page_obj,
+            "posts": page_obj.object_list,
+            "category": category,
+            "category_tabs": [
+                (key, label, CommunityPost.CATEGORY_ICONS.get(key, "💬"))
+                for key, label in CommunityPost.CATEGORY_CHOICES
+            ],
+            "q": q,
+            "sort": sort,
+            "sort_options": [
+                (key, label)
+                for key, (label, _) in COMMUNITY_SORT_OPTIONS.items()
+            ],
+            "hot_posts": hot_posts,
+            "total_count": page_obj.paginator.count,
+        }
+    )
+
+
+def community_detail(request, post_id):
+
+    post = get_object_or_404(
+        CommunityPost.objects.select_related("author"),
+        id=post_id
+    )
+
+    # 조회수 증가 (동시 접속에도 안전)
+    CommunityPost.objects.filter(id=post.id).update(
+        view_count=F("view_count") + 1
+    )
+    post.refresh_from_db(fields=["view_count"])
+
+    comments = post.comments.select_related("author")
+
+    is_liked = (
+        request.user.is_authenticated
+        and post.likes.filter(user=request.user).exists()
+    )
+
+    return render(
+        request,
+        "market/community_detail.html",
+        {
+            "post": post,
+            "comments": comments,
+            "comment_form": CommunityCommentForm(),
+            "like_count": post.likes.count(),
+            "is_liked": is_liked,
+        }
+    )
+
+
+@login_required
+def community_create(request):
+
+    if request.method == "POST":
+
+        form = CommunityPostForm(request.POST, request.FILES)
+
+        if form.is_valid():
+
+            post = form.save(commit=False)
+            post.author = request.user
+
+            image = form.cleaned_data.get("image")
+
+            upload_ok = True
+
+            if image:
+                upload_ok = save_product_image(
+                    form,
+                    post,
+                    image,
+                    request.user.id,
+                    folder="community"
+                )
+
+            if upload_ok:
+                post.save()
+
+                return redirect(
+                    "community_detail",
+                    post_id=post.id
+                )
+
+    else:
+        form = CommunityPostForm(
+            initial={"category": request.GET.get("category") or "daily"}
+        )
+
+    return render(
+        request,
+        "market/community_form.html",
+        {
+            "form": form,
+            "is_update": False,
+        }
+    )
+
+
+@login_required
+def community_update(request, post_id):
+
+    post = get_object_or_404(
+        CommunityPost,
+        id=post_id
+    )
+
+    if post.author != request.user:
+        raise PermissionDenied
+
+    if request.method == "POST":
+
+        form = CommunityPostForm(
+            request.POST,
+            request.FILES,
+            instance=post
+        )
+
+        if form.is_valid():
+
+            post = form.save(commit=False)
+
+            image = form.cleaned_data.get("image")
+
+            upload_ok = True
+
+            if image:
+                upload_ok = save_product_image(
+                    form,
+                    post,
+                    image,
+                    request.user.id,
+                    folder="community"
+                )
+
+            if upload_ok:
+                post.save()
+
+                return redirect(
+                    "community_detail",
+                    post_id=post.id
+                )
+
+    else:
+        form = CommunityPostForm(instance=post)
+
+    return render(
+        request,
+        "market/community_form.html",
+        {
+            "form": form,
+            "post": post,
+            "is_update": True,
+        }
+    )
+
+
+@login_required
+def community_delete(request, post_id):
+
+    post = get_object_or_404(
+        CommunityPost,
+        id=post_id
+    )
+
+    if post.author != request.user:
+        raise PermissionDenied
+
+    if request.method == "POST":
+
+        post.delete()
+
+        return redirect(
+            "community_list"
+        )
+
+    return render(
+        request,
+        "market/community_delete.html",
+        {
+            "post": post
+        }
+    )
+
+
+@login_required
+def community_like_toggle(request, post_id):
+
+    post = get_object_or_404(
+        CommunityPost,
+        id=post_id
+    )
+
+    if request.method == "POST":
+
+        like, created = CommunityLike.objects.get_or_create(
+            user=request.user,
+            post=post
+        )
+
+        if not created:
+            like.delete()
+
+        # 화면의 JavaScript가 요청한 경우: 새로고침 없이 숫자만 갱신
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return JsonResponse({
+                "liked": created,
+                "count": post.likes.count(),
+            })
+
+    return redirect(
+        "community_detail",
+        post_id=post.id
+    )
+
+
+@login_required
+def community_comment_create(request, post_id):
+
+    post = get_object_or_404(
+        CommunityPost,
+        id=post_id
+    )
+
+    if request.method == "POST":
+
+        form = CommunityCommentForm(request.POST)
+
+        if form.is_valid():
+
+            comment = form.save(commit=False)
+            comment.post = post
+            comment.author = request.user
+            comment.save()
+
+        else:
+            messages.error(
+                request,
+                form.errors.get("content", ["댓글을 다시 입력해 주세요."])[0]
+            )
+
+    return redirect(
+        f"{reverse('community_detail', args=[post.id])}#comments"
+    )
+
+
+@login_required
+def community_comment_delete(request, comment_id):
+
+    comment = get_object_or_404(
+        CommunityComment.objects.select_related("post"),
+        id=comment_id
+    )
+
+    # 댓글 작성자 또는 글 작성자만 삭제 가능
+    if request.user not in (comment.author, comment.post.author):
+        raise PermissionDenied
+
+    post_id = comment.post_id
+
+    if request.method == "POST":
+        comment.delete()
+
+    return redirect(
+        f"{reverse('community_detail', args=[post_id])}#comments"
     )

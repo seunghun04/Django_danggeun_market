@@ -6,6 +6,9 @@ from .models import (
     Wishlist,
     ChatRoom,
     ChatMessage,
+    CommunityPost,
+    CommunityComment,
+    CommunityLike,
 )
 
 
@@ -45,3 +48,33 @@ admin.site.register(ChatRoom)
 admin.site.register(ChatMessage)
 
 # Register your models here.
+
+
+
+# 커뮤니티
+@admin.register(CommunityPost)
+class CommunityPostAdmin(admin.ModelAdmin):
+
+    list_display = [
+        "id",
+        "title",
+        "category",
+        "author",
+        "view_count",
+        "created_at",
+    ]
+
+    search_fields = [
+        "title",
+        "content",
+        "author__username",
+    ]
+
+    list_filter = [
+        "category",
+        "created_at",
+    ]
+
+
+admin.site.register(CommunityComment)
+admin.site.register(CommunityLike)

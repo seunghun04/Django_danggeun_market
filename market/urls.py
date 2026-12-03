@@ -92,6 +92,55 @@ urlpatterns = [
         name="chat_list"
     ),
 
+    # 커뮤니티 (동네생활)
+    path(
+        "community/",
+        views.community_list,
+        name="community_list"
+    ),
+
+    path(
+        "community/new/",
+        views.community_create,
+        name="community_create"
+    ),
+
+    path(
+        "community/<int:post_id>/",
+        views.community_detail,
+        name="community_detail"
+    ),
+
+    path(
+        "community/<int:post_id>/edit/",
+        views.community_update,
+        name="community_update"
+    ),
+
+    path(
+        "community/<int:post_id>/delete/",
+        views.community_delete,
+        name="community_delete"
+    ),
+
+    path(
+        "community/<int:post_id>/like/",
+        views.community_like_toggle,
+        name="community_like_toggle"
+    ),
+
+    path(
+        "community/<int:post_id>/comments/",
+        views.community_comment_create,
+        name="community_comment_create"
+    ),
+
+    path(
+        "community/comments/<int:comment_id>/delete/",
+        views.community_comment_delete,
+        name="community_comment_delete"
+    ),
+
     # 사주 / 오늘의 운세
     path(
         "fortune/",

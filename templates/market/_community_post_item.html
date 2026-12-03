@@ -1,0 +1,36 @@
+{# 커뮤니티 글 한 줄 (목록 / 마이페이지에서 함께 사용) #}
+<a href="{% url 'community_detail' post.id %}" class="pm-cm-item">
+
+    <div class="pm-cm-item-body">
+
+        <span class="pm-cm-badge pm-cm-badge-{{ post.category }}">
+            {{ post.category_icon }} {{ post.get_category_display }}
+        </span>
+
+        <h3>{{ post.title }}</h3>
+
+        <p class="pm-cm-preview">{{ post.content|truncatechars:90 }}</p>
+
+        <div class="pm-cm-meta">
+            {% if post.region %}<span>📍 {{ post.region }}</span>{% endif %}
+            <span>{{ post.author.username }}</span>
+            <span>{{ post.created_at|timesince }} 전</span>
+            <span>조회 {{ post.view_count }}</span>
+        </div>
+
+    </div>
+
+    <div class="pm-cm-item-side">
+
+        {% if post.image_url %}
+            <img src="{{ post.image_url }}" alt="" loading="lazy" class="pm-cm-thumb">
+        {% endif %}
+
+        <div class="pm-cm-counts">
+            <span class="{% if post.like_total %}is-on{% endif %}">♥ {{ post.like_total }}</span>
+            <span>💬 {{ post.comment_total }}</span>
+        </div>
+
+    </div>
+
+</a>

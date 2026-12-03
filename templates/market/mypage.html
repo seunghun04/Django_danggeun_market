@@ -110,6 +110,11 @@
                         <span class="pm-my-menu-arrow">›</span>
                     </a>
 
+                    <a href="?tab=posts">
+                        <span>✏️ 내가 쓴 글</span>
+                        <span class="pm-my-menu-arrow">›</span>
+                    </a>
+
                     <a href="{% url 'product_create' %}">
                         <span>📦 상품 등록하기</span>
                         <span class="pm-my-menu-arrow">›</span>
@@ -144,8 +149,38 @@
                         <em>{{ stats.wishlist_count }}</em>
                     </a>
 
+                    <a href="?tab=posts"
+                       class="pm-my-tab {% if tab == 'posts' %}active{% endif %}"
+                       role="tab">
+                        내 글
+                        <em>{{ stats.post_count }}</em>
+                    </a>
+
                 </div>
 
+
+                {% if tab == 'posts' %}
+
+                    <!-- 커뮤니티 내 글 -->
+                    <div class="pm-my-toolbar">
+                        <strong>내가 쓴 글 <span>{{ my_posts|length }}</span></strong>
+                        <a href="{% url 'community_create' %}" class="pm-text-link">+ 새 글 쓰기</a>
+                    </div>
+
+                    <div class="pm-cm-list">
+                        {% for post in my_posts %}
+                            {% include "market/_community_post_item.html" %}
+                        {% empty %}
+                            <div class="pm-empty">
+                                <div>✏️</div>
+                                <h3>아직 커뮤니티에 쓴 글이 없습니다.</h3>
+                                <p>우리 동네 이웃과 이야기를 나눠 보세요.</p>
+                                <a href="{% url 'community_create' %}" class="btn btn-primary">글쓰기</a>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                {% else %}
 
                 <div class="pm-my-toolbar">
 
@@ -263,6 +298,8 @@
                     {% endfor %}
 
                 </div>
+
+                {% endif %}
 
             </section>
 

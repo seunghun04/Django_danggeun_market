@@ -188,3 +188,136 @@ class ChatMessage(models.Model):
 
     def __str__(self):
         return f"{self.sender.username}: {self.content[:20]}"
+
+# =========================================
+# 커뮤니티 (동네생활 게시판)
+# =========================================
+
+class CommunityPost(models.Model):
+
+    CATEGORY_CHOICES = [
+        ("daily", "일상"),
+        ("question", "동네질문"),
+        ("food", "동네맛집"),
+        ("together", "같이해요"),
+        ("lost", "분실/실종"),
+        ("review", "거래후기"),
+    ]
+
+    CATEGORY_ICONS = {
+        "daily": "☕",
+        "question": "🙋",
+        "food": "🍜",
+        "together": "🤝",
+        "lost": "🔍",
+        "review": "⭐",
+    }
+
+    author = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="community_posts"
+    )
+
+    category = models.CharField(
+        max_length=20,
+        choices=CATEGORY_CHOICES,
+        default="daily",
+        db_index=True
+    )
+
+    title = models.CharField(
+        max_length=100
+    )
+
+    content = models.TextField()
+
+    image_url = models.URLField(
+        blank=True,
+        null=True
+    )
+
+    region = models.CharField(
+        max_length=100,
+        blank=True,
+        default=""
+    )
+
+    view_count = models.PositiveIntegerField(
+        default=0
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def category_icon(self):
+        return self.CATEGORY_ICONS.get(self.category, "💬")
+
+
+class CommunityComment(models.Model):
+
+    post = models.ForeignKey(
+        CommunityPost,
+        on_delete=models.CASCADE,
+        related_name="comments"
+    )
+
+    author = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="community_comments"
+    )
+
+    content = models.TextField()
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.author.username}: {self.content[:20]}"
+
+
+class CommunityLike(models.Model):
+
+    post = models.ForeignKey(
+        CommunityPost,
+        on_delete=models.CASCADE,
+        related_name="likes"
+    )
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="community_likes"
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "post"],
+                name="unique_user_community_like"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} ♥ {self.post.title}"

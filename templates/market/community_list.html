@@ -1,0 +1,161 @@
+{% extends "market/base.html" %}
+
+{% block title %}동네생활 | Poly Market{% endblock %}
+
+{% block content %}
+
+<div class="pm-page pm-cm-page">
+
+    <div class="container">
+
+        <div class="pm-page-heading">
+            <div>
+                <span class="pm-page-label">COMMUNITY</span>
+                <h1>🏘️ 동네생활</h1>
+                <p>우리 동네 이웃들과 궁금한 것, 맛집, 일상 이야기를 나눠요.</p>
+            </div>
+
+            <a href="{% url 'community_create' %}{% if category %}?category={{ category }}{% endif %}"
+               class="btn btn-primary">
+                ✏️ 글쓰기
+            </a>
+        </div>
+
+
+        <!-- 주제 탭 -->
+        <nav class="pm-cm-tabs">
+            <a href="{% url 'community_list' %}{% if q %}?q={{ q|urlencode }}{% endif %}"
+               class="{% if not category %}active{% endif %}">
+                🌈 전체
+            </a>
+            {% for key, label, icon in category_tabs %}
+                <a href="?category={{ key }}{% if q %}&q={{ q|urlencode }}{% endif %}"
+                   class="{% if category == key %}active{% endif %}">
+                    {{ icon }} {{ label }}
+                </a>
+            {% endfor %}
+        </nav>
+
+
+        <div class="pm-cm-layout">
+
+            <!-- 글 목록 -->
+            <section class="pm-cm-main">
+
+                <div class="pm-cm-toolbar">
+
+                    <form method="get" class="pm-cm-search">
+                        {% if category %}
+                            <input type="hidden" name="category" value="{{ category }}">
+                        {% endif %}
+                        <input type="hidden" name="sort" value="{{ sort }}">
+                        <input type="search" name="q" value="{{ q }}"
+                               placeholder="제목, 내용, 동네로 검색">
+                        <button type="submit" aria-label="검색">🔍</button>
+                    </form>
+
+                    <div class="pm-my-sort">
+                        {% for key, label in sort_options %}
+                            <a href="?{% if category %}category={{ category }}&{% endif %}{% if q %}q={{ q|urlencode }}&{% endif %}sort={{ key }}"
+                               class="{% if sort == key %}active{% endif %}">
+                                {{ label }}
+                            </a>
+                        {% endfor %}
+                    </div>
+
+                </div>
+
+                <p class="pm-cm-count">
+                    {% if q %}"{{ q }}" 검색 결과 {% endif %}<strong>{{ total_count }}</strong>개의 글
+                </p>
+
+                <div class="pm-cm-list">
+                    {% for post in posts %}
+                        {% include "market/_community_post_item.html" %}
+                    {% empty %}
+                        <div class="pm-empty">
+                            <div>🌱</div>
+                            {% if q %}
+                                <h3>검색 결과가 없습니다.</h3>
+                                <p>다른 단어로 검색해 보세요.</p>
+                            {% else %}
+                                <h3>아직 글이 없어요.</h3>
+                                <p>첫 번째 이야기를 남겨 보세요!</p>
+                                <a href="{% url 'community_create' %}" class="btn btn-primary">글쓰기</a>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+
+
+                <!-- 페이지 번호 -->
+                {% if page_obj.paginator.num_pages > 1 %}
+                    <nav class="pm-pagination">
+
+                        {% if page_obj.has_previous %}
+                            <a href="?{% if category %}category={{ category }}&{% endif %}{% if q %}q={{ q|urlencode }}&{% endif %}sort={{ sort }}&page={{ page_obj.previous_page_number }}">‹ 이전</a>
+                        {% endif %}
+
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if num == page_obj.number %}
+                                <span class="active">{{ num }}</span>
+                            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                <a href="?{% if category %}category={{ category }}&{% endif %}{% if q %}q={{ q|urlencode }}&{% endif %}sort={{ sort }}&page={{ num }}">{{ num }}</a>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if page_obj.has_next %}
+                            <a href="?{% if category %}category={{ category }}&{% endif %}{% if q %}q={{ q|urlencode }}&{% endif %}sort={{ sort }}&page={{ page_obj.next_page_number }}">다음 ›</a>
+                        {% endif %}
+
+                    </nav>
+                {% endif %}
+
+            </section>
+
+
+            <!-- 오른쪽 사이드 -->
+            <aside class="pm-cm-side">
+
+                <div class="pm-cm-side-card pm-cm-write-card">
+                    <div class="pm-cm-write-emoji">👋</div>
+                    <strong>이웃에게 말을 걸어 보세요</strong>
+                    <p>궁금한 것, 추천하고 싶은 곳, 같이 하고 싶은 일 무엇이든 좋아요.</p>
+                    <a href="{% url 'community_create' %}" class="btn btn-primary">글쓰기</a>
+                </div>
+
+                <div class="pm-cm-side-card">
+                    <h3>🔥 인기글</h3>
+                    <ol class="pm-cm-hot">
+                        {% for hot in hot_posts %}
+                            <li>
+                                <a href="{% url 'community_detail' hot.id %}">
+                                    <em>{{ forloop.counter }}</em>
+                                    <span>{{ hot.title }}</span>
+                                    <small>♥ {{ hot.like_total }}</small>
+                                </a>
+                            </li>
+                        {% empty %}
+                            <li class="pm-cm-hot-empty">최근 30일 인기글이 아직 없어요.</li>
+                        {% endfor %}
+                    </ol>
+                </div>
+
+                <div class="pm-cm-side-card pm-cm-rules">
+                    <h3>🤝 동네생활 약속</h3>
+                    <ul>
+                        <li>서로 존중하는 말투로 이야기해요.</li>
+                        <li>개인정보(연락처·주소)는 올리지 않아요.</li>
+                        <li>상품 판매 글은 '중고거래'에 올려 주세요.</li>
+                    </ul>
+                </div>
+
+            </aside>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
