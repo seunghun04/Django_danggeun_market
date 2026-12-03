@@ -50,6 +50,8 @@
                         🌱 가입 {{ days_since_join }}일째
                     </span>
 
+                    {% include "market/_manner_gauge.html" %}
+
                     <dl class="pm-my-info">
 
                         <div>
@@ -97,6 +99,16 @@
                     <div class="pm-my-stat">
                         <strong>{{ stats.chat_count }}</strong>
                         <span>채팅</span>
+                    </div>
+
+                    <div class="pm-my-stat">
+                        <strong>{{ stats.sold_count }}</strong>
+                        <span>거래완료</span>
+                    </div>
+
+                    <div class="pm-my-stat">
+                        <strong>{{ stats.purchase_count }}</strong>
+                        <span>구매</span>
                     </div>
 
                 </div>
@@ -156,10 +168,50 @@
                         <em>{{ stats.post_count }}</em>
                     </a>
 
+                    <a href="?tab=purchases"
+                       class="pm-my-tab {% if tab == 'purchases' %}active{% endif %}"
+                       role="tab">
+                        구매내역
+                        <em>{{ stats.purchase_count }}</em>
+                    </a>
+
+                    <a href="?tab=reviews"
+                       class="pm-my-tab {% if tab == 'reviews' %}active{% endif %}"
+                       role="tab">
+                        받은 후기
+                        <em>{{ manner.review_count }}</em>
+                    </a>
+
                 </div>
 
 
-                {% if tab == 'posts' %}
+                {% if tab == 'reviews' %}
+
+                    <!-- 받은 거래 후기 -->
+                    {% if manner.top_tags %}
+                        <div class="pm-review-top">
+                            <strong>💛 가장 많이 받은 칭찬</strong>
+                            <div>
+                                {% for label, count in manner.top_tags %}
+                                    <span>{{ label }} <em>{{ count }}</em></span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <ul class="pm-review-list">
+                        {% for review in received_reviews %}
+                            {% include "market/_review_item.html" %}
+                        {% empty %}
+                            <div class="pm-empty">
+                                <div>🌡️</div>
+                                <h3>아직 받은 후기가 없습니다.</h3>
+                                <p>거래를 완료하면 상대방이 후기를 남길 수 있어요.</p>
+                            </div>
+                        {% endfor %}
+                    </ul>
+
+                {% elif tab == 'posts' %}
 
                     <!-- 커뮤니티 내 글 -->
                     <div class="pm-my-toolbar">
@@ -185,7 +237,7 @@
                 <div class="pm-my-toolbar">
 
                     <strong>
-                        {% if tab == 'wishlist' %}찜한 상품{% else %}상품{% endif %}
+                        {% if tab == 'wishlist' %}찜한 상품{% elif tab == 'purchases' %}구매한 상품{% else %}상품{% endif %}
                         <span>{{ products|length }}</span>
                     </strong>
 
@@ -210,7 +262,9 @@
                             <a href="{% url 'product_detail' product.id %}"
                                class="pm-product-card">
 
-                                <div class="pm-product-image">
+                                <div class="pm-product-image {% if product.status == 'sold' %}is-sold{% endif %}">
+
+                                    {% include "market/_status_badge.html" %}
 
                                     {% if product.image_url %}
                                         <img src="{{ product.image_url }}"
@@ -228,7 +282,7 @@
 
                                     <p class="pm-product-region">
                                         📍 {{ product.region }}
-                                        {% if tab == 'wishlist' %}
+                                        {% if tab == 'wishlist' or tab == 'purchases' %}
                                             · {{ product.seller.username }}
                                         {% endif %}
                                     </p>
@@ -255,6 +309,16 @@
 
                             </a>
 
+                            {% if tab == 'purchases' %}
+                                <div class="pm-my-card-actions single">
+                                    {% if product.id in reviewed_product_ids %}
+                                        <span class="done">✅ 후기 완료</span>
+                                    {% else %}
+                                        <a href="{% url 'review_create' product.id %}" class="primary">✏️ 판매자 후기 쓰기</a>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+
                             {% if tab == 'selling' %}
                                 <div class="pm-my-card-actions">
                                     <a href="{% url 'product_update' product.id %}">수정</a>
@@ -269,7 +333,13 @@
 
                         <div class="pm-empty">
 
-                            {% if tab == 'wishlist' %}
+                            {% if tab == 'purchases' %}
+
+                                <div>🛍️</div>
+                                <h3>아직 구매한 상품이 없습니다.</h3>
+                                <p>판매자가 거래완료 시 나를 구매자로 선택하면 여기에 표시돼요.</p>
+
+                            {% elif tab == 'wishlist' %}
 
                                 <div>♡</div>
                                 <h3>아직 찜한 상품이 없습니다.</h3>

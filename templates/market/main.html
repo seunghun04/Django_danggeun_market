@@ -394,7 +394,9 @@ Poly Market | 우리 동네 중고거래
                     >
 
                         <!-- 사진! Supabase Storage 상품 이미지 -->
-                        <div class="pm-product-image">
+                        <div class="pm-product-image {% if product.status == 'sold' %}is-sold{% endif %}">
+
+                            {% include "market/_status_badge.html" %}
 
                             {% if product.image_url %}
 

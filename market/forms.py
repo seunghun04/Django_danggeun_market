@@ -336,3 +336,83 @@ class CommunityCommentForm(forms.ModelForm):
             raise forms.ValidationError("댓글은 500자까지 쓸 수 있습니다.")
 
         return content
+
+
+# =========================================
+# 거래 후기 (매너 평가)
+# =========================================
+
+from .models import TradeReview
+from .manner import GOOD_TAGS, BAD_TAGS, GOOD_CODES, BAD_CODES
+
+
+class TradeReviewForm(forms.ModelForm):
+
+    # 빈 선택지("---------") 없이 3가지만 보이도록 직접 선언
+    rating = forms.ChoiceField(
+        choices=TradeReview.RATING_CHOICES,
+        widget=forms.RadioSelect,
+        label="거래는 어떠셨나요?"
+    )
+
+    good_tags = forms.MultipleChoiceField(
+        choices=GOOD_TAGS,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        label="어떤 점이 좋았나요?"
+    )
+
+    bad_tags = forms.MultipleChoiceField(
+        choices=BAD_TAGS,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        label="어떤 점이 아쉬웠나요?"
+    )
+
+    class Meta:
+        model = TradeReview
+        fields = ["rating", "comment"]
+        labels = {
+            "comment": "따뜻한 한마디 (선택)",
+        }
+        widgets = {
+            "comment": forms.Textarea(attrs={
+                "rows": 3,
+                "maxlength": 300,
+                "placeholder": "예: 친절하게 거래해 주셔서 감사합니다!",
+            }),
+        }
+
+    def clean_comment(self):
+
+        comment = self.cleaned_data.get("comment", "").strip()
+
+        if len(comment) > 300:
+            raise forms.ValidationError("후기는 300자까지 쓸 수 있습니다.")
+
+        return comment
+
+    def clean(self):
+
+        cleaned = super().clean()
+        rating = cleaned.get("rating")
+
+        # '별로예요'면 아쉬운 점만, 그 외에는 좋은 점만 저장
+        if rating == TradeReview.RATING_BAD:
+            codes = [c for c in cleaned.get("bad_tags", []) if c in BAD_CODES]
+        else:
+            codes = [c for c in cleaned.get("good_tags", []) if c in GOOD_CODES]
+
+        cleaned["tag_codes"] = ",".join(codes)
+
+        return cleaned
+
+    def save(self, commit=True):
+
+        review = super().save(commit=False)
+        review.tags = self.cleaned_data.get("tag_codes", "")
+
+        if commit:
+            review.save()
+
+        return review

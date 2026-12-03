@@ -26,10 +26,21 @@
             <span>상품 상세</span>
         </div>
 
+        <!-- 알림 메시지 (상태 변경, 후기 등록 등) -->
+        {% if messages %}
+            <div class="pm-flash-list">
+                {% for message in messages %}
+                    <p class="pm-flash pm-flash-{{ message.tags }}">{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+
         <div class="pm-detail-layout">
 
             <!-- 상품 대표 이미지 -->
-            <div class="pm-detail-image">
+            <div class="pm-detail-image {% if product.is_sold %}is-sold{% endif %}">
+
+                {% include "market/_status_badge.html" %}
 
                 <!-- 사진! Supabase Storage 이미지 -->
                 {% if product.image_url %}
@@ -67,6 +78,10 @@
                     <div>
                         <strong>{{ product.seller.username }}</strong>
                         <p>Poly Market 판매자</p>
+                    </div>
+
+                    <div class="pm-seller-manner">
+                        {% include "market/_manner_gauge.html" with manner=seller_manner %}
                     </div>
 
                 </div>
@@ -113,6 +128,31 @@
 
                         {% if user == product.seller %}
 
+                            <!-- 거래 상태 변경 (판매자만) -->
+                            <form method="post"
+                                  action="{% url 'product_status' product.id %}"
+                                  class="pm-status-switch">
+                                {% csrf_token %}
+                                {% for value, label in status_choices %}
+                                    <button type="submit" name="status" value="{{ value }}"
+                                            class="{% if product.status == value %}active{% endif %} pm-status-{{ value }}"
+                                            {% if product.status == value and value != 'sold' %}disabled{% endif %}>
+                                        {{ label }}
+                                    </button>
+                                {% endfor %}
+                            </form>
+
+                            {% if product.is_sold %}
+                                <p class="pm-sold-info">
+                                    {% if product.buyer %}
+                                        🤝 <strong>{{ product.buyer.username }}</strong>님과 거래완료
+                                    {% else %}
+                                        🤝 채팅 밖에서 거래완료
+                                    {% endif %}
+                                    · {{ product.sold_at|date:"Y.m.d" }}
+                                </p>
+                            {% endif %}
+
                             <a href="{% url 'product_update' product.id %}"
                                class="btn btn-primary">
                                 상품 수정하기
@@ -124,6 +164,18 @@
                             </a>
 
                         {% else %}
+
+                            {% if product.is_sold %}
+                                <p class="pm-sold-info">
+                                    {% if product.buyer_id == user.id %}
+                                        🎉 내가 구매한 상품이에요
+                                    {% else %}
+                                        이미 거래가 완료된 상품이에요
+                                    {% endif %}
+                                </p>
+                            {% elif product.status == 'reserved' %}
+                                <p class="pm-sold-info reserved">다른 이웃과 예약 중인 상품이에요</p>
+                            {% endif %}
 
                             <form method="post"
                                   action="{% url 'wishlist_toggle' product.id %}">
@@ -160,6 +212,20 @@
                     {% endif %}
 
                 </div>
+
+                <!-- 거래 후기 (거래완료 후 판매자·구매자) -->
+                {% if can_review %}
+                    <a href="{% url 'review_create' product.id %}" class="pm-review-cta">
+                        <span>🌡️</span>
+                        <div>
+                            <strong>거래 후기를 남겨 주세요</strong>
+                            <small>상대방의 매너온도에 반영돼요</small>
+                        </div>
+                        <em>후기 쓰기 →</em>
+                    </a>
+                {% elif my_review %}
+                    <p class="pm-review-done">✅ 이 거래에 후기를 남겼어요 ({{ my_review.rating_emoji }} {{ my_review.get_rating_display }})</p>
+                {% endif %}
 
             </div>
 

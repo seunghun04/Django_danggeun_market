@@ -74,6 +74,38 @@ class Product(models.Model):
         default=0
     )
 
+    # 거래 상태 (기존 상품은 모두 '판매중')
+    STATUS_SELLING = "selling"
+    STATUS_RESERVED = "reserved"
+    STATUS_SOLD = "sold"
+
+    STATUS_CHOICES = [
+        (STATUS_SELLING, "판매중"),
+        (STATUS_RESERVED, "예약중"),
+        (STATUS_SOLD, "거래완료"),
+    ]
+
+    status = models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        default=STATUS_SELLING,
+        db_index=True
+    )
+
+    # 거래완료 시 구매자 (채팅 밖에서 거래했으면 비어 있음)
+    buyer = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="purchases"
+    )
+
+    sold_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
     created_at = models.DateTimeField(
         auto_now_add=True
     )
@@ -87,6 +119,10 @@ class Product(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def is_sold(self):
+        return self.status == self.STATUS_SOLD
 
     @property
     def wish_count(self):
@@ -321,3 +357,96 @@ class CommunityLike(models.Model):
 
     def __str__(self):
         return f"{self.user.username} ♥ {self.post.title}"
+
+
+
+# =========================================
+# 거래 후기 (매너온도의 근거)
+# =========================================
+
+class TradeReview(models.Model):
+
+    RATING_BEST = "best"
+    RATING_GOOD = "good"
+    RATING_BAD = "bad"
+
+    RATING_CHOICES = [
+        (RATING_BEST, "최고예요"),
+        (RATING_GOOD, "좋아요"),
+        (RATING_BAD, "별로예요"),
+    ]
+
+    RATING_EMOJI = {
+        RATING_BEST: "😍",
+        RATING_GOOD: "😊",
+        RATING_BAD: "😥",
+    }
+
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="reviews"
+    )
+
+    reviewer = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="reviews_written"
+    )
+
+    reviewee = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="reviews_received"
+    )
+
+    rating = models.CharField(
+        max_length=10,
+        choices=RATING_CHOICES
+    )
+
+    # 선택한 매너 항목 (쉼표로 구분된 코드)
+    tags = models.CharField(
+        max_length=300,
+        blank=True,
+        default=""
+    )
+
+    comment = models.TextField(
+        blank=True,
+        default=""
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "reviewer"],
+                name="unique_review_per_product_reviewer"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.reviewer.username} → {self.reviewee.username} ({self.rating})"
+
+    @property
+    def rating_emoji(self):
+        return self.RATING_EMOJI.get(self.rating, "🙂")
+
+    @property
+    def tag_labels(self):
+        from .manner import TAG_LABELS
+        return [
+            TAG_LABELS[code]
+            for code in self.tags.split(",")
+            if code in TAG_LABELS
+        ]
+
+    @property
+    def reviewer_role(self):
+        """후기를 쓴 사람이 이 거래에서 판매자인지 구매자인지"""
+        return "판매자" if self.reviewer_id == self.product.seller_id else "구매자"

@@ -6393,3 +6393,733 @@ button {
     }
 
 }
+
+
+/* =========================================
+   POLY MARKET - 거래 상태 · 매너온도 · 거래 후기
+========================================= */
+
+/* 카드 위 상태 배지 */
+.pm-product-image,
+.pm-detail-image {
+    position: relative;
+}
+
+.pm-status-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 2;
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    color: white;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.pm-status-reserved {
+    background: #2f8f57;
+}
+
+.pm-status-sold {
+    background: #4a4d52;
+}
+
+.pm-product-image.is-sold img,
+.pm-product-image.is-sold .pm-no-image,
+.pm-detail-image.is-sold img {
+    filter: grayscale(0.6) brightness(0.9);
+    opacity: 0.75;
+}
+
+/* 알림 메시지 */
+.pm-flash-list {
+    margin-bottom: 18px;
+}
+
+.pm-flash {
+    margin: 0 0 8px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    background: #fff5ef;
+    color: var(--primary-dark);
+    border: 1px solid #ffe0cf;
+    animation: pm-fade-up 0.4s ease both;
+}
+
+.pm-flash-success {
+    background: #ecf8f1;
+    color: #237447;
+    border-color: #cdeedb;
+}
+
+.pm-flash-error {
+    background: #fff0f0;
+    color: #c53434;
+    border-color: #f8d3d3;
+}
+
+/* 매너온도 게이지 */
+.pm-manner {
+    min-width: 0;
+}
+
+.pm-manner-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.pm-manner-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #8a847f;
+    text-decoration: underline dotted;
+}
+
+.pm-manner-temp {
+    font-size: 17px;
+    color: var(--primary);
+}
+
+.pm-manner.is-cool .pm-manner-temp {
+    color: #3d6fb6;
+}
+
+.pm-manner-bar {
+    height: 7px;
+    border-radius: 7px;
+    background: #efe9e4;
+    overflow: hidden;
+}
+
+.pm-manner-fill {
+    --w: 36.5%;
+    width: var(--w);
+    height: 100%;
+    border-radius: 7px;
+    background: linear-gradient(90deg, #ffc49f, var(--primary));
+    animation: pm-bar-grow 1s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: left;
+}
+
+.pm-manner.is-cool .pm-manner-fill {
+    background: linear-gradient(90deg, #9ec2f0, #3d6fb6);
+}
+
+.pm-manner-sub {
+    display: block;
+    margin-top: 5px;
+    font-size: 11px;
+    color: #a09a95;
+}
+
+/* 마이페이지 프로필 카드 안 */
+.pm-my-profile-card .pm-manner {
+    margin-top: 18px;
+    padding: 14px;
+    border-radius: 14px;
+    background: #fffaf6;
+    text-align: left;
+}
+
+/* 상품 상세 판매자 박스 안 */
+.pm-seller-box {
+    flex-wrap: wrap;
+}
+
+.pm-seller-manner {
+    margin-left: auto;
+    width: 190px;
+}
+
+/* 판매자 상태 변경 버튼 */
+.pm-status-switch {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 5px;
+    margin-bottom: 10px;
+    border-radius: 14px;
+    background: #f5f1ee;
+    width: 100%;
+}
+
+.pm-status-switch button {
+    padding: 10px 0;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 700;
+    color: #8a847f;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.pm-status-switch button:hover:not(.active) {
+    background: white;
+    color: var(--text);
+}
+
+.pm-status-switch button.active {
+    background: white;
+    color: var(--primary);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+    cursor: default;
+}
+
+.pm-status-switch button.active.pm-status-reserved {
+    color: #2f8f57;
+}
+
+.pm-status-switch button.active.pm-status-sold {
+    color: #4a4d52;
+    cursor: pointer;
+}
+
+.pm-sold-info {
+    width: 100%;
+    margin: 0 0 10px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: #f3f3f4;
+    font-size: 14px;
+    color: #4a4d52;
+}
+
+.pm-sold-info.reserved {
+    background: #ecf8f1;
+    color: #237447;
+}
+
+/* 후기 쓰기 안내 */
+.pm-review-cta {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 16px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #fff1e7, #ffe3d2);
+    border: 1px solid #ffd2b8;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pm-review-cta:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(243, 107, 54, 0.18);
+}
+
+.pm-review-cta > span {
+    font-size: 28px;
+    animation: pm-crystal 2.5s ease-in-out infinite;
+}
+
+.pm-review-cta strong {
+    display: block;
+    font-size: 15px;
+}
+
+.pm-review-cta small {
+    font-size: 12px;
+    color: #8a6a58;
+}
+
+.pm-review-cta em {
+    margin-left: auto;
+    font-style: normal;
+    font-weight: 800;
+    color: var(--primary);
+    white-space: nowrap;
+}
+
+.pm-review-done {
+    margin: 16px 0 0;
+    font-size: 14px;
+    color: #237447;
+    font-weight: 600;
+}
+
+/* 구매자 선택 / 후기 작성 카드 */
+.pm-trade-wrap {
+    max-width: 620px;
+}
+
+.pm-trade-card {
+    background: white;
+    border: 1px solid #eeeae6;
+    border-radius: 24px;
+    padding: 32px;
+    box-shadow: 0 18px 50px rgba(124, 63, 29, 0.06);
+}
+
+.pm-trade-card h1 {
+    margin: 22px 0 8px;
+    font-size: 25px;
+    line-height: 1.35;
+    letter-spacing: -0.6px;
+}
+
+.pm-trade-desc {
+    margin: 0 0 22px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #6b6f76;
+}
+
+.pm-trade-product {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border-radius: 14px;
+    background: #faf7f5;
+}
+
+.pm-trade-product img,
+.pm-trade-noimg {
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.pm-trade-noimg {
+    display: grid;
+    place-items: center;
+    background: #efe9e4;
+    font-size: 24px;
+}
+
+.pm-trade-product small {
+    display: block;
+    font-size: 11px;
+    color: #a09a95;
+}
+
+.pm-trade-product strong {
+    font-size: 15px;
+}
+
+.pm-trade-manner {
+    padding: 14px 16px;
+    margin-bottom: 22px;
+    border-radius: 14px;
+    background: #fffaf6;
+}
+
+/* 구매자 목록 */
+.pm-buyer-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+.pm-buyer-option input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.pm-buyer-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 2px solid #eeeae6;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.pm-buyer-card:hover {
+    border-color: #ffd2b8;
+}
+
+.pm-buyer-option input:checked + .pm-buyer-card {
+    border-color: var(--primary);
+    background: #fff8f3;
+}
+
+.pm-buyer-option input:focus-visible + .pm-buyer-card {
+    outline: 2px solid #ffb08a;
+    outline-offset: 2px;
+}
+
+.pm-buyer-name {
+    flex: 1;
+    min-width: 0;
+}
+
+.pm-buyer-name strong {
+    display: block;
+    font-size: 15px;
+}
+
+.pm-buyer-name small {
+    font-size: 12px;
+    color: #a09a95;
+}
+
+.pm-buyer-check {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 2px solid #ddd6d0;
+    color: transparent;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.pm-buyer-option input:checked + .pm-buyer-card .pm-buyer-check {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+}
+
+.pm-cm-avatar.other {
+    background: #c9c3be;
+}
+
+.pm-buyer-empty {
+    margin: 0;
+    padding: 14px;
+    border-radius: 12px;
+    background: #faf7f5;
+    font-size: 13px;
+    color: #8a847f;
+    text-align: center;
+}
+
+/* 평가 (최고예요 / 좋아요 / 별로예요) */
+.pm-rating-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.pm-rating-option input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.pm-rating-option span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 16px 6px;
+    border: 2px solid #eeeae6;
+    border-radius: 16px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #6b6f76;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.pm-rating-option b {
+    font-size: 34px;
+    filter: grayscale(1);
+    opacity: 0.55;
+    transition: all 0.2s ease;
+}
+
+.pm-rating-option span:hover b {
+    filter: none;
+    opacity: 1;
+}
+
+.pm-rating-option input:checked + span {
+    border-color: var(--primary);
+    background: #fff8f3;
+    color: var(--primary-dark);
+}
+
+.pm-rating-option.pm-rating-bad input:checked + span {
+    border-color: #3d6fb6;
+    background: #f1f6fd;
+    color: #2d5694;
+}
+
+.pm-rating-option input:checked + span b {
+    filter: none;
+    opacity: 1;
+    animation: pm-heart-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pm-rating-option input:focus-visible + span {
+    outline: 2px solid #ffb08a;
+    outline-offset: 2px;
+}
+
+/* 매너 항목 선택 */
+.pm-tag-group {
+    margin: 0 0 20px;
+    padding: 0;
+    border: none;
+}
+
+.pm-tag-group legend {
+    margin-bottom: 10px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.pm-tag-group legend small {
+    font-weight: 500;
+    color: #a09a95;
+}
+
+.pm-tag-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pm-tag-option input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.pm-tag-option span {
+    display: inline-block;
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: white;
+    font-size: 13px;
+    font-weight: 600;
+    color: #5b5f66;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.pm-tag-option input:checked + span {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary-dark);
+}
+
+.pm-tag-option.bad input:checked + span {
+    background: #f1f6fd;
+    border-color: #3d6fb6;
+    color: #2d5694;
+}
+
+.pm-tag-option input:focus-visible + span {
+    outline: 2px solid #ffb08a;
+    outline-offset: 2px;
+}
+
+/* 받은 후기 목록 */
+.pm-review-top {
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    border-radius: 16px;
+    background: #fffaf3;
+    border: 1px solid #ffeccc;
+}
+
+.pm-review-top strong {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 14px;
+}
+
+.pm-review-top div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pm-review-top span {
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: white;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.pm-review-top em {
+    font-style: normal;
+    color: var(--primary);
+    font-weight: 800;
+    margin-left: 4px;
+}
+
+.pm-review-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pm-review {
+    display: flex;
+    gap: 12px;
+    padding: 18px;
+    margin-bottom: 10px;
+    border-radius: 16px;
+    background: white;
+    border: 1px solid #eeeae6;
+}
+
+.pm-review-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.pm-review-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    font-size: 13px;
+}
+
+.pm-review-role {
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #f3f0ed;
+    font-size: 11px;
+    font-weight: 700;
+    color: #8a847f;
+}
+
+.pm-review-rating {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary-dark);
+}
+
+.pm-review-bad {
+    color: #2d5694;
+}
+
+.pm-review-head time {
+    margin-left: auto;
+    font-size: 12px;
+    color: #a09a95;
+}
+
+.pm-review-body p {
+    margin: 8px 0;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.pm-review-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0;
+}
+
+.pm-review-tags span {
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: #faf7f5;
+    font-size: 12px;
+    color: #6b6f76;
+}
+
+.pm-review-product {
+    font-size: 12px;
+    color: #a09a95;
+}
+
+.pm-review-product:hover {
+    color: var(--primary);
+}
+
+/* 마이페이지 구매내역 카드 버튼 */
+.pm-my-card-actions.single {
+    grid-template-columns: 1fr;
+}
+
+.pm-my-card-actions .primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+}
+
+.pm-my-card-actions .primary:hover {
+    background: var(--primary-dark);
+}
+
+.pm-my-card-actions .done {
+    text-align: center;
+    padding: 9px 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #237447;
+}
+
+/* 마이페이지 탭이 많아져서 작은 화면에서는 옆으로 밀기 */
+.pm-my-tab {
+    white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+
+    .pm-my-tabs {
+        gap: 20px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .pm-my-tab {
+        margin-bottom: 0;
+    }
+
+}
+
+@media (max-width: 560px) {
+
+    .pm-seller-manner {
+        margin-left: 0;
+        width: 100%;
+    }
+
+    .pm-trade-card {
+        padding: 22px 18px;
+    }
+
+    .pm-trade-card h1 {
+        font-size: 21px;
+    }
+
+    .pm-rating-option b {
+        font-size: 28px;
+    }
+
+    .pm-review-cta em {
+        display: none;
+    }
+
+    .pm-my-stats {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+}
+
+@media (max-width: 900px) and (min-width: 561px) {
+
+    .pm-my-stats {
+        grid-template-columns: repeat(6, 1fr);
+    }
+
+}

@@ -92,6 +92,25 @@ urlpatterns = [
         name="chat_list"
     ),
 
+    # 거래 상태 / 거래완료(구매자 선택) / 거래 후기
+    path(
+        "products/<int:product_id>/status/",
+        views.product_status,
+        name="product_status"
+    ),
+
+    path(
+        "products/<int:product_id>/sold/",
+        views.product_sold,
+        name="product_sold"
+    ),
+
+    path(
+        "products/<int:product_id>/review/",
+        views.review_create,
+        name="review_create"
+    ),
+
     # 커뮤니티 (동네생활)
     path(
         "community/",

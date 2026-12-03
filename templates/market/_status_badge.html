@@ -1,0 +1,6 @@
+{# 상품 카드 이미지 위 거래 상태 배지 #}
+{% if product.status == 'reserved' %}
+    <span class="pm-status-badge pm-status-reserved">예약중</span>
+{% elif product.status == 'sold' %}
+    <span class="pm-status-badge pm-status-sold">거래완료</span>
+{% endif %}

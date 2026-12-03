@@ -1,0 +1,120 @@
+{% extends "market/base.html" %}
+
+{% block title %}거래 후기 | Poly Market{% endblock %}
+
+{% block content %}
+
+<div class="pm-page">
+
+    <div class="container pm-trade-wrap">
+
+        <div class="pm-trade-card">
+
+            <div class="pm-trade-product">
+                {% if product.image_url %}
+                    <img src="{{ product.image_url }}" alt="">
+                {% else %}
+                    <div class="pm-trade-noimg">📦</div>
+                {% endif %}
+                <div>
+                    <small>거래한 상품</small>
+                    <strong>{{ product.title }}</strong>
+                </div>
+            </div>
+
+            <h1>
+                {{ reviewee.username }}님과의 거래,<br>
+                어떠셨나요?
+            </h1>
+            <p class="pm-trade-desc">
+                {% if is_seller %}구매자{% else %}판매자{% endif %}에게 남긴 후기는
+                상대방 프로필에 공개되고 매너온도에 반영돼요.
+            </p>
+
+            <div class="pm-trade-manner">
+                {% include "market/_manner_gauge.html" with manner=reviewee_manner %}
+            </div>
+
+            <form method="post" class="pm-review-form" id="pm-review-form">
+
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <p class="pm-fortune-error">{{ form.non_field_errors|join:" " }}</p>
+                {% endif %}
+
+                <!-- 평가 -->
+                <div class="pm-rating-options">
+                    {% for radio in form.rating %}
+                        <label class="pm-rating-option pm-rating-{{ radio.data.value }}">
+                            {{ radio.tag }}
+                            <span>
+                                <b>{% if radio.data.value == 'best' %}😍{% elif radio.data.value == 'good' %}😊{% else %}😥{% endif %}</b>
+                                {{ radio.choice_label }}
+                            </span>
+                        </label>
+                    {% endfor %}
+                </div>
+                {% for error in form.rating.errors %}<p class="pm-fortune-error">{{ error }}</p>{% endfor %}
+
+                <!-- 좋았던 점 -->
+                <fieldset class="pm-tag-group" data-for="good">
+                    <legend>{{ form.good_tags.label }} <small>(여러 개 선택 가능)</small></legend>
+                    <div class="pm-tag-options">
+                        {% for box in form.good_tags %}
+                            <label class="pm-tag-option">{{ box.tag }}<span>{{ box.choice_label }}</span></label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+
+                <!-- 아쉬운 점 -->
+                <fieldset class="pm-tag-group" data-for="bad" hidden>
+                    <legend>{{ form.bad_tags.label }} <small>(여러 개 선택 가능)</small></legend>
+                    <div class="pm-tag-options">
+                        {% for box in form.bad_tags %}
+                            <label class="pm-tag-option bad">{{ box.tag }}<span>{{ box.choice_label }}</span></label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+
+                <div class="pm-cm-field">
+                    <label for="{{ form.comment.id_for_label }}" class="pm-cm-label">{{ form.comment.label }}</label>
+                    {{ form.comment }}
+                    {% for error in form.comment.errors %}<p class="pm-fortune-error">{{ error }}</p>{% endfor %}
+                </div>
+
+                <div class="pm-delete-actions">
+                    <a href="{% url 'product_detail' product.id %}" class="btn btn-outline">나중에 쓸게요</a>
+                    <button type="submit" class="btn btn-primary">후기 보내기</button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- '별로예요'를 고르면 아쉬운 점, 그 외에는 좋았던 점을 보여줌 -->
+<script>
+(function () {
+    var form = document.getElementById("pm-review-form");
+    if (!form) { return; }
+
+    function update() {
+        var checked = form.querySelector("input[name=rating]:checked");
+        var isBad = checked && checked.value === "bad";
+        form.querySelector('[data-for="good"]').hidden = isBad;
+        form.querySelector('[data-for="bad"]').hidden = !isBad;
+    }
+
+    form.querySelectorAll("input[name=rating]").forEach(function (input) {
+        input.addEventListener("change", update);
+    });
+
+    update();
+})();
+</script>
+
+{% endblock %}

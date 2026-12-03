@@ -1,0 +1,89 @@
+{% extends "market/base.html" %}
+
+{% block title %}거래완료 | Poly Market{% endblock %}
+
+{% block content %}
+
+<div class="pm-page">
+
+    <div class="container pm-trade-wrap">
+
+        <div class="pm-trade-card">
+
+            <div class="pm-trade-product">
+                {% if product.image_url %}
+                    <img src="{{ product.image_url }}" alt="">
+                {% else %}
+                    <div class="pm-trade-noimg">📦</div>
+                {% endif %}
+                <div>
+                    <small>거래완료할 상품</small>
+                    <strong>{{ product.title }}</strong>
+                </div>
+            </div>
+
+            <h1>🤝 누구와 거래하셨나요?</h1>
+            <p class="pm-trade-desc">
+                이 상품으로 채팅한 이웃 중에서 구매자를 골라 주세요.<br>
+                거래완료 후 서로 후기를 남기면 <b>매너온도</b>에 반영돼요.
+            </p>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <p class="pm-flash pm-flash-{{ message.tags }}">{{ message }}</p>
+                {% endfor %}
+            {% endif %}
+
+            <form method="post" class="pm-buyer-form">
+
+                {% csrf_token %}
+
+                <div class="pm-buyer-list">
+
+                    {% for room in rooms %}
+                        <label class="pm-buyer-option">
+                            <input type="radio" name="buyer" value="{{ room.buyer.id }}"
+                                   {% if product.buyer_id == room.buyer.id or forloop.first and not product.buyer_id %}checked{% endif %}>
+                            <span class="pm-buyer-card">
+                                <span class="pm-cm-avatar small">{{ room.buyer.username|first|upper }}</span>
+                                <span class="pm-buyer-name">
+                                    <strong>{{ room.buyer.username }}</strong>
+                                    <small>메시지 {{ room.message_total }}개 · {{ room.created_at|timesince }} 전 채팅 시작</small>
+                                </span>
+                                <span class="pm-buyer-check">✓</span>
+                            </span>
+                        </label>
+                    {% empty %}
+                        <p class="pm-buyer-empty">
+                            아직 이 상품으로 채팅한 이웃이 없어요.
+                        </p>
+                    {% endfor %}
+
+                    <label class="pm-buyer-option">
+                        <input type="radio" name="buyer" value="none" {% if not rooms %}checked{% endif %}>
+                        <span class="pm-buyer-card">
+                            <span class="pm-cm-avatar small other">?</span>
+                            <span class="pm-buyer-name">
+                                <strong>채팅 밖에서 거래했어요</strong>
+                                <small>구매자 없이 거래완료 (후기는 남길 수 없어요)</small>
+                            </span>
+                            <span class="pm-buyer-check">✓</span>
+                        </span>
+                    </label>
+
+                </div>
+
+                <div class="pm-delete-actions">
+                    <a href="{% url 'product_detail' product.id %}" class="btn btn-outline">취소</a>
+                    <button type="submit" class="btn btn-primary">거래완료</button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

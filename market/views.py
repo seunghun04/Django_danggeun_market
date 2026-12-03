@@ -11,7 +11,9 @@ from .forms import SignUpForm, ProductForm
 from .storage import upload_product_image
 from .categories import get_subcategories
 from .forms import FortuneForm, CommunityPostForm, CommunityCommentForm
-from .models import CommunityPost, CommunityComment, CommunityLike
+from .models import CommunityPost, CommunityComment, CommunityLike, TradeReview
+from .forms import TradeReviewForm
+from .manner import manner_info
 from django.core.paginator import Paginator
 from django.urls import reverse
 from datetime import timedelta
@@ -298,12 +300,32 @@ def product_detail(request, product_id):
             product=product
         ).exists()
 
+    # 거래완료 후 판매자/구매자가 서로 후기를 남길 수 있는지
+    can_review = False
+    my_review = None
+
+    if (
+        request.user.is_authenticated
+        and product.is_sold
+        and product.buyer_id
+        and request.user.id in (product.seller_id, product.buyer_id)
+    ):
+        my_review = TradeReview.objects.filter(
+            product=product,
+            reviewer=request.user
+        ).first()
+        can_review = my_review is None
+
     return render(
         request,
         "market/product_detail.html",
         {
             "product": product,
-            "is_wished": is_wished
+            "is_wished": is_wished,
+            "seller_manner": manner_info(product.seller),
+            "can_review": can_review,
+            "my_review": my_review,
+            "status_choices": Product.STATUS_CHOICES,
         }
     )
 
@@ -546,7 +568,7 @@ def mypage(request):
 
     # 탭: selling(판매상품) / wishlist(찜한 상품) / posts(커뮤니티 내 글)
     tab = request.GET.get("tab", "selling")
-    if tab not in ("selling", "wishlist", "posts"):
+    if tab not in ("selling", "wishlist", "posts", "purchases", "reviews"):
         tab = "selling"
 
     # 정렬: 잘못된 값이 들어오면 최신순
@@ -573,8 +595,13 @@ def mypage(request):
         id__in=Wishlist.objects.filter(user=user).values("product_id")
     )
 
+    # 구매내역: 내가 구매자로 지정된 거래완료 상품
+    purchased_products = Product.objects.filter(buyer=user)
+
     if tab == "wishlist":
         products = wished_products.select_related("seller")
+    elif tab == "purchases":
+        products = purchased_products.select_related("seller")
     else:
         products = my_products
 
@@ -603,7 +630,27 @@ def mypage(request):
         ).count(),
         "total_views": my_stats["total_views"] or 0,
         "post_count": CommunityPost.objects.filter(author=user).count(),
+        "sold_count": my_products.filter(status=Product.STATUS_SOLD).count(),
+        "purchase_count": purchased_products.count(),
     }
+
+    manner = manner_info(user)
+
+    # 받은 후기 탭
+    received_reviews = []
+    if tab == "reviews":
+        received_reviews = (
+            TradeReview.objects
+            .filter(reviewee=user)
+            .select_related("reviewer", "product")
+        )
+
+    # 구매내역 탭: 내가 아직 후기를 안 쓴 상품 표시용
+    reviewed_product_ids = set(
+        TradeReview.objects
+        .filter(reviewer=user)
+        .values_list("product_id", flat=True)
+    )
 
     # 커뮤니티 '내 글' 탭
     my_posts = []
@@ -636,6 +683,9 @@ def mypage(request):
             "stats": stats,
             "days_since_join": days_since_join,
             "my_posts": my_posts,
+            "manner": manner,
+            "received_reviews": received_reviews,
+            "reviewed_product_ids": reviewed_product_ids,
         }
     )
 
@@ -1055,4 +1105,177 @@ def community_comment_delete(request, comment_id):
 
     return redirect(
         f"{reverse('community_detail', args=[post_id])}#comments"
+    )
+
+
+
+# =========================================
+# 거래 상태 변경 / 구매자 선택 / 거래 후기
+# =========================================
+
+@login_required
+def product_status(request, product_id):
+    """판매중 ↔ 예약중 변경. 거래완료는 구매자 선택 화면으로 이동"""
+
+    product = get_object_or_404(
+        Product,
+        id=product_id
+    )
+
+    if product.seller != request.user:
+        raise PermissionDenied
+
+    if request.method != "POST":
+        return redirect("product_detail", product_id=product.id)
+
+    status = request.POST.get("status")
+
+    if status == Product.STATUS_SOLD:
+        return redirect("product_sold", product_id=product.id)
+
+    if status not in (Product.STATUS_SELLING, Product.STATUS_RESERVED):
+        return redirect("product_detail", product_id=product.id)
+
+    # 이미 후기가 오간 거래는 되돌릴 수 없음 (매너온도 보호)
+    if product.is_sold and product.reviews.exists():
+        messages.error(
+            request,
+            "이미 후기가 작성된 거래는 상태를 되돌릴 수 없어요."
+        )
+        return redirect("product_detail", product_id=product.id)
+
+    product.status = status
+    product.buyer = None
+    product.sold_at = None
+    product.save(update_fields=["status", "buyer", "sold_at", "updated_at"])
+
+    messages.success(
+        request,
+        f"'{product.get_status_display()}'(으)로 변경했어요."
+    )
+
+    return redirect("product_detail", product_id=product.id)
+
+
+@login_required
+def product_sold(request, product_id):
+    """거래완료 처리: 이 상품으로 채팅한 사람 중 구매자 선택"""
+
+    product = get_object_or_404(
+        Product,
+        id=product_id
+    )
+
+    if product.seller != request.user:
+        raise PermissionDenied
+
+    if product.is_sold and product.reviews.exists():
+        messages.error(request, "이미 후기가 작성된 거래입니다.")
+        return redirect("product_detail", product_id=product.id)
+
+    # 이 상품에 채팅을 건 사람들 (최근 대화 순)
+    rooms = (
+        ChatRoom.objects
+        .filter(product=product)
+        .select_related("buyer")
+        .annotate(message_total=Count("messages"))
+        .order_by("-created_at")
+    )
+
+    candidates = {room.buyer_id: room.buyer for room in rooms}
+
+    if request.method == "POST":
+
+        buyer_id = request.POST.get("buyer", "")
+
+        if buyer_id and buyer_id.isdigit() and int(buyer_id) in candidates:
+            buyer = candidates[int(buyer_id)]
+        elif buyer_id == "none":
+            buyer = None
+        else:
+            messages.error(request, "구매자를 선택해 주세요.")
+            return redirect("product_sold", product_id=product.id)
+
+        product.status = Product.STATUS_SOLD
+        product.buyer = buyer
+        product.sold_at = timezone.now()
+        product.save(update_fields=["status", "buyer", "sold_at", "updated_at"])
+
+        if buyer:
+            messages.success(
+                request,
+                f"거래완료! {buyer.username}님에게 거래 후기를 남겨 주세요."
+            )
+            return redirect("review_create", product_id=product.id)
+
+        messages.success(request, "거래완료로 변경했어요.")
+        return redirect("product_detail", product_id=product.id)
+
+    return render(
+        request,
+        "market/product_sold.html",
+        {
+            "product": product,
+            "rooms": rooms,
+        }
+    )
+
+
+@login_required
+def review_create(request, product_id):
+    """거래 후기 작성: 판매자 → 구매자, 구매자 → 판매자"""
+
+    product = get_object_or_404(
+        Product.objects.select_related("seller", "buyer"),
+        id=product_id
+    )
+
+    # 거래완료 + 구매자가 있는 거래의 당사자만 작성 가능
+    if not (product.is_sold and product.buyer_id):
+        messages.error(request, "거래완료된 상품만 후기를 남길 수 있어요.")
+        return redirect("product_detail", product_id=product.id)
+
+    if request.user.id == product.seller_id:
+        reviewee = product.buyer
+    elif request.user.id == product.buyer_id:
+        reviewee = product.seller
+    else:
+        raise PermissionDenied
+
+    if TradeReview.objects.filter(product=product, reviewer=request.user).exists():
+        messages.info(request, "이미 후기를 남긴 거래예요.")
+        return redirect("product_detail", product_id=product.id)
+
+    if request.method == "POST":
+
+        form = TradeReviewForm(request.POST)
+
+        if form.is_valid():
+
+            review = form.save(commit=False)
+            review.product = product
+            review.reviewer = request.user
+            review.reviewee = reviewee
+            review.save()
+
+            messages.success(
+                request,
+                f"{reviewee.username}님에게 후기를 보냈어요. 매너온도에 반영됩니다 🌡️"
+            )
+
+            return redirect("product_detail", product_id=product.id)
+
+    else:
+        form = TradeReviewForm()
+
+    return render(
+        request,
+        "market/review_form.html",
+        {
+            "form": form,
+            "product": product,
+            "reviewee": reviewee,
+            "reviewee_manner": manner_info(reviewee),
+            "is_seller": request.user.id == product.seller_id,
+        }
     )

@@ -9,6 +9,7 @@ from .models import (
     CommunityPost,
     CommunityComment,
     CommunityLike,
+    TradeReview,
 )
 
 
@@ -21,6 +22,7 @@ class ProductAdmin(admin.ModelAdmin):
         "seller",
         "region",
         "category",
+        "status",
         "price",
         "negotiable",
         "view_count",
@@ -35,6 +37,7 @@ class ProductAdmin(admin.ModelAdmin):
     ]
 
     list_filter = [
+        "status",
         "category",
         "negotiable",
         "region",
@@ -78,3 +81,23 @@ class CommunityPostAdmin(admin.ModelAdmin):
 
 admin.site.register(CommunityComment)
 admin.site.register(CommunityLike)
+
+
+
+# 거래 후기
+@admin.register(TradeReview)
+class TradeReviewAdmin(admin.ModelAdmin):
+
+    list_display = [
+        "id",
+        "product",
+        "reviewer",
+        "reviewee",
+        "rating",
+        "created_at",
+    ]
+
+    list_filter = [
+        "rating",
+        "created_at",
+    ]

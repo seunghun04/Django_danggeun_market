@@ -1,0 +1,17 @@
+{# 매너온도 게이지 (manner = manner_info(user) 결과) #}
+<div class="pm-manner {% if manner.temperature >= 36.5 %}is-warm{% else %}is-cool{% endif %}">
+    <div class="pm-manner-head">
+        <span class="pm-manner-label">매너온도</span>
+        <strong class="pm-manner-temp">{{ manner.temperature }}℃ <span>{{ manner.face }}</span></strong>
+    </div>
+    <div class="pm-manner-bar">
+        <div class="pm-manner-fill" style="--w: {{ manner.percent }}%;"></div>
+    </div>
+    <small class="pm-manner-sub">
+        {% if manner.review_count %}
+            받은 후기 {{ manner.review_count }}개 · 😍 {{ manner.best_count }} · 😊 {{ manner.good_count }} · 😥 {{ manner.bad_count }}
+        {% else %}
+            첫 거래 후기를 기다리고 있어요
+        {% endif %}
+    </small>
+</div>

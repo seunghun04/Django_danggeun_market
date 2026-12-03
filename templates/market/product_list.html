@@ -75,7 +75,9 @@
                    class="pm-product-card">
 
                     <!-- 사진! Supabase 상품 이미지 -->
-                    <div class="pm-product-image">
+                    <div class="pm-product-image {% if product.status == 'sold' %}is-sold{% endif %}">
+
+                        {% include "market/_status_badge.html" %}
 
                         {% if product.image_url %}
 

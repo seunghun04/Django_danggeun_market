@@ -1,0 +1,21 @@
+{# 거래 후기 한 개 #}
+<li class="pm-review">
+    <div class="pm-cm-avatar small">{{ review.reviewer.username|first|upper }}</div>
+    <div class="pm-review-body">
+        <div class="pm-review-head">
+            <strong>{{ review.reviewer.username }}</strong>
+            <span class="pm-review-role">{{ review.reviewer_role }}</span>
+            <span class="pm-review-rating pm-review-{{ review.rating }}">{{ review.rating_emoji }} {{ review.get_rating_display }}</span>
+            <time>{{ review.created_at|timesince }} 전</time>
+        </div>
+        {% if review.comment %}
+            <p>{{ review.comment|linebreaksbr }}</p>
+        {% endif %}
+        {% if review.tag_labels %}
+            <div class="pm-review-tags">
+                {% for label in review.tag_labels %}<span>{{ label }}</span>{% endfor %}
+            </div>
+        {% endif %}
+        <a href="{% url 'product_detail' review.product.id %}" class="pm-review-product">📦 {{ review.product.title }}</a>
+    </div>
+</li>
